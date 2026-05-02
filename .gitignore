@@ -8,6 +8,10 @@ dist/
 dist-ssr/
 **/dist-ssr/
 
+# File uploads
+uploads/
+**/uploads/
+
 # Logs
 logs/
 *.log

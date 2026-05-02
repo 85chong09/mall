@@ -137,6 +137,13 @@
         />
       </div>
     </el-card>
+
+    <ProductPreviewDialog
+      v-model="previewDialogVisible"
+      :product-id="previewProductId"
+      :operation="previewOperation"
+      @confirm="handlePreviewConfirm"
+    />
   </div>
 </template>
 
@@ -145,12 +152,18 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { productApi, categoryApi } from '@/api'
+import ProductPreviewDialog from '@/components/ProductPreviewDialog.vue'
 
 const router = useRouter()
 
 const loading = ref(false)
 const products = ref([])
 const categories = ref([])
+
+const previewDialogVisible = ref(false)
+const previewProductId = ref(null)
+const previewOperation = ref('')
+const pendingActionText = ref('')
 
 const searchForm = reactive({
   name: '',
@@ -241,21 +254,28 @@ const handleDelete = async (row) => {
   }
 }
 
-const handleStatusCommand = async (command, row) => {
+const handleStatusCommand = (command, row) => {
+  let operation = ''
+  let actionText = ''
+
+  if (command === 'on_sale' || command === 'off_sale' || command === 'sold_out') {
+    operation = command
+    actionText = getStatusText(command)
+  } else {
+    operation = row.is_recommended ? 'unrecommend' : 'recommend'
+    actionText = row.is_recommended ? '取消推荐' : '设为推荐'
+  }
+
+  previewProductId.value = row.id
+  previewOperation.value = operation
+  pendingActionText.value = actionText
+  previewDialogVisible.value = true
+}
+
+const handlePreviewConfirm = async (data) => {
   try {
-    let data = {}
-    let actionText = ''
-
-    if (command === 'on_sale' || command === 'off_sale' || command === 'sold_out') {
-      data.status = command
-      actionText = getStatusText(command)
-    } else {
-      data.is_recommended = row.is_recommended ? 0 : 1
-      actionText = data.is_recommended ? '设为推荐' : '取消推荐'
-    }
-
-    await productApi.updateProductStatus(row.id, data)
-    ElMessage.success(`${actionText}成功`)
+    await productApi.updateProductStatus(previewProductId.value, data)
+    ElMessage.success(`${pendingActionText.value}成功`)
     fetchProducts()
   } catch (error) {
     console.error('更新状态失败:', error)
