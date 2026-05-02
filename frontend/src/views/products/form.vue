@@ -77,6 +77,7 @@
               :on-error="handleImageUploadError"
               list-type="picture-card"
               accept="image/*"
+              name="image"
             >
               <el-icon><Plus /></el-icon>
             </el-upload>
