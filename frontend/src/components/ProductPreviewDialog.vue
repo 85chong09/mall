@@ -13,20 +13,33 @@
 
     <div v-else-if="product" class="product-preview">
       <div class="product-image">
-        <el-image
-          :src="product.image_url"
-          :preview-src-list="[product.image_url]"
-          fit="contain"
-          style="width: 200px; height: 200px"
-          :placeholder="'暂无图片'"
-        >
-          <template #placeholder>
-            <div class="image-placeholder">
-              <el-icon><Picture /></el-icon>
-              <span>暂无图片</span>
-            </div>
-          </template>
-        </el-image>
+        <template v-if="hasImage">
+          <el-image
+            :src="productImageUrl"
+            :preview-src-list="[productImageUrl]"
+            fit="contain"
+            style="width: 200px; height: 200px"
+            :placeholder="'加载中...'"
+            @error="handleImageError"
+          >
+            <template #placeholder>
+              <div class="image-placeholder">
+                <el-icon><Picture /></el-icon>
+                <span>加载中...</span>
+              </div>
+            </template>
+            <template #error>
+              <div class="image-placeholder">
+                <el-icon><Picture /></el-icon>
+                <span>图片加载失败</span>
+              </div>
+            </template>
+          </el-image>
+        </template>
+        <div v-else class="image-placeholder">
+          <el-icon><Picture /></el-icon>
+          <span>暂无图片</span>
+        </div>
       </div>
 
       <div class="product-info">
@@ -133,6 +146,25 @@ const operationHint = computed(() => {
   return op ? op.hint : ''
 })
 
+const productImageUrl = computed(() => {
+  if (!product.value) return null
+  
+  if (product.value.images && product.value.images.length > 0) {
+    const firstImage = product.value.images[0]
+    return firstImage.image_url || firstImage.url || null
+  }
+  
+  if (product.value.image_url) {
+    return product.value.image_url
+  }
+  
+  return null
+})
+
+const hasImage = computed(() => {
+  return !!productImageUrl.value
+})
+
 const fetchProductDetail = async () => {
   if (!props.productId) return
   
@@ -193,6 +225,10 @@ const getStatusText = (status) => {
     sold_out: '售罄'
   }
   return textMap[status] || status
+}
+
+const handleImageError = () => {
+  console.log('商品图片加载失败，URL:', productImageUrl.value)
 }
 
 watch(
