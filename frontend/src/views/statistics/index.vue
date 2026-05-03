@@ -67,8 +67,12 @@
       <el-col :span="24">
         <el-card class="transaction-card">
           <template #header>
-            <div class="card-header">
-              <span>交易分析</span>
+            <span class="transaction-title">交易分析</span>
+          </template>
+          <div class="transaction-content">
+            <div class="transaction-filter">
+              <span class="filter-label">统计周期：</span>
+              <span class="period-text">{{ transactionData.period_start }} 至 {{ transactionData.period_end }}</span>
               <el-date-picker
                 v-model="dateRange"
                 type="daterange"
@@ -77,30 +81,41 @@
                 end-placeholder="结束日期"
                 value-format="YYYY-MM-DD"
                 @change="fetchTransaction"
-                style="width: 280px"
+                size="small"
+                class="date-picker"
               />
             </div>
-          </template>
-          <div class="transaction-stats">
-            <div class="stat-item">
-              <div class="stat-item-value positive">¥{{ transactionData.total_paid.toFixed(2) }}</div>
-              <div class="stat-item-label">支付金额</div>
-              <div class="stat-item-sub">订单数: {{ transactionData.order_count }}</div>
-            </div>
-            <div class="stat-divider"></div>
-            <div class="stat-item">
-              <div class="stat-item-value negative">-¥{{ transactionData.total_refund.toFixed(2) }}</div>
-              <div class="stat-item-label">退款金额</div>
-              <div class="stat-item-sub">退款数: {{ transactionData.refund_count }}</div>
-            </div>
-            <div class="stat-divider"></div>
-            <div class="stat-item">
-              <div class="stat-item-value net" :class="netAmount >= 0 ? 'positive' : 'negative'">
-                {{ netAmount >= 0 ? '+' : '' }}¥{{ Math.abs(netAmount).toFixed(2) }}
+            <div class="transaction-stats">
+              <div class="stat-box stat-box-paid">
+                <div class="stat-box-header">
+                  <span class="stat-box-title">支付金额</span>
+                </div>
+                <div class="stat-box-value positive">¥{{ transactionData.total_paid.toFixed(2) }}</div>
+                <div class="stat-box-footer">
+                  <span class="stat-box-meta">订单数：{{ transactionData.order_count }}</span>
+                </div>
               </div>
-              <div class="stat-item-label">净收入</div>
-              <div class="stat-item-sub">
-                退款率: {{ transactionData.order_count > 0 ? (transactionData.refund_count / transactionData.order_count * 100).toFixed(1) : 0 }}%
+              <div class="stat-box stat-box-refund">
+                <div class="stat-box-header">
+                  <span class="stat-box-title">退款金额</span>
+                </div>
+                <div class="stat-box-value negative">-¥{{ transactionData.total_refund.toFixed(2) }}</div>
+                <div class="stat-box-footer">
+                  <span class="stat-box-meta">退款数：{{ transactionData.refund_count }}</span>
+                </div>
+              </div>
+              <div class="stat-box stat-box-net">
+                <div class="stat-box-header">
+                  <span class="stat-box-title">净收入</span>
+                </div>
+                <div class="stat-box-value" :class="netAmount >= 0 ? 'positive' : 'negative'">
+                  {{ netAmount >= 0 ? '+' : '' }}¥{{ Math.abs(netAmount).toFixed(2) }}
+                </div>
+                <div class="stat-box-footer">
+                  <span class="stat-box-meta">
+                    退款率：{{ transactionData.order_count > 0 ? (transactionData.refund_count / transactionData.order_count * 100).toFixed(1) : 0 }}%
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -317,7 +332,8 @@ onUnmounted(() => {
 
 <style scoped>
 .statistics-page {
-  height: 100%;
+  min-height: 100%;
+  padding-bottom: 20px;
 }
 
 .dashboard-row {
@@ -331,6 +347,7 @@ onUnmounted(() => {
 
 .stat-content {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 16px;
 }
@@ -342,10 +359,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .stat-info {
   flex: 1;
+  min-width: 0;
 }
 
 .stat-value {
@@ -353,6 +372,7 @@ onUnmounted(() => {
   font-weight: 600;
   color: #303133;
   margin-bottom: 4px;
+  white-space: nowrap;
 }
 
 .stat-label {
@@ -482,50 +502,131 @@ onUnmounted(() => {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
 }
 
-.transaction-stats {
+.transaction-title {
+  font-weight: 500;
+  color: #303133;
+  font-size: 16px;
+}
+
+.transaction-content {
+  padding: 0;
+}
+
+.transaction-filter {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 20px 0;
+  gap: 12px;
+  padding: 16px 20px;
+  background: #fafafa;
+  border-bottom: 1px solid #f0f2f5;
+  flex-wrap: wrap;
 }
 
-.stat-item {
-  text-align: center;
-  padding: 0 40px;
+.filter-label {
+  font-size: 14px;
+  color: #606266;
+  font-weight: 500;
 }
 
-.stat-item-value {
-  font-size: 32px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.stat-item-value.positive {
-  color: #67c23a;
-}
-
-.stat-item-value.negative {
-  color: #f56c6c;
-}
-
-.stat-item-value.net {
+.period-text {
+  font-size: 14px;
   color: #409eff;
 }
 
-.stat-item-label {
-  font-size: 14px;
-  color: #606266;
-  margin-bottom: 4px;
+.date-picker {
+  margin-left: auto;
 }
 
-.stat-item-sub {
-  font-size: 12px;
+.transaction-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  padding: 0;
+}
+
+.stat-box {
+  padding: 24px 20px;
+  text-align: center;
+  border-right: 1px solid #f0f2f5;
+  transition: background 0.3s ease;
+}
+
+.stat-box:last-child {
+  border-right: none;
+}
+
+.stat-box:hover {
+  background: #fafafa;
+}
+
+.stat-box-paid .stat-box-title {
+  color: #67c23a;
+}
+
+.stat-box-refund .stat-box-title {
+  color: #f56c6c;
+}
+
+.stat-box-net .stat-box-title {
+  color: #409eff;
+}
+
+.stat-box-header {
+  margin-bottom: 12px;
+}
+
+.stat-box-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.stat-box-value {
+  font-size: 32px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.2;
+}
+
+.stat-box-value.positive {
+  color: #67c23a;
+}
+
+.stat-box-value.negative {
+  color: #f56c6c;
+}
+
+.stat-box-footer {
+  padding-top: 8px;
+  border-top: 1px solid #f0f2f5;
+}
+
+.stat-box-meta {
+  font-size: 13px;
   color: #909399;
 }
 
-.stat-divider {
-  width: 1px;
-  height: 80px;
-  background: #e4e7ed;
+@media (max-width: 1024px) {
+  .transaction-stats {
+    grid-template-columns: 1fr;
+  }
+  
+  .stat-box {
+    border-right: none;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  
+  .stat-box:last-child {
+    border-bottom: none;
+  }
+  
+  .transaction-filter {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .date-picker {
+    margin-left: 0;
+    width: 100%;
+  }
 }
 </style>
