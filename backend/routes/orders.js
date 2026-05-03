@@ -215,6 +215,20 @@ router.post('/', async (req, res) => {
 
     if (items && items.length > 0) {
       for (let item of items) {
+        let skuSpecsToStore = null;
+        if (item.sku_specs) {
+          if (typeof item.sku_specs === 'string') {
+            try {
+              JSON.parse(item.sku_specs);
+              skuSpecsToStore = item.sku_specs;
+            } catch (e) {
+              skuSpecsToStore = JSON.stringify(item.sku_specs);
+            }
+          } else {
+            skuSpecsToStore = JSON.stringify(item.sku_specs);
+          }
+        }
+
         await database.run(
           `INSERT INTO order_items (
             order_id, product_id, sku_id, product_title, sku_specs, 
@@ -222,7 +236,7 @@ router.post('/', async (req, res) => {
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             orderId, item.product_id, item.sku_id, item.product_title, 
-            item.sku_specs ? JSON.stringify(item.sku_specs) : null,
+            skuSpecsToStore,
             item.price, item.quantity, item.subtotal
           ]
         );

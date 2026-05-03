@@ -69,3 +69,4 @@ coverage/
 # package-lock.json
 # yarn.lock
 # pnpm-lock.yaml
+backend/data/mall.db

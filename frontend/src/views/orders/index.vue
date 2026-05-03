@@ -470,13 +470,26 @@ const handleAddTestOrder = async () => {
     let totalAmount = 0
     for (const product of products.slice(0, 2)) {
       const quantity = Math.floor(Math.random() * 2) + 1
-      const price = product.selling_price
+      
+      let price = product.selling_price
+      let sku_specs = null
+      let sku_id = null
+      
+      if (product.skus && product.skus.length > 0) {
+        const selectedSku = product.skus[0]
+        price = selectedSku.price
+        sku_specs = selectedSku.specs
+        sku_id = selectedSku.id
+      }
+      
       const subtotal = price * quantity
       totalAmount += subtotal
 
       orderData.items.push({
         product_id: product.id,
+        sku_id: sku_id,
         product_title: product.title,
+        sku_specs: sku_specs,
         price: price,
         quantity: quantity,
         subtotal: subtotal

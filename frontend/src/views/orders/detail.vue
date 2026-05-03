@@ -514,7 +514,16 @@ const copyOrderNo = () => {
 
 const parseSkuSpecs = (specs) => {
   try {
-    return JSON.parse(specs)
+    if (!specs) return {}
+    let parsed = JSON.parse(specs)
+    if (typeof parsed === 'string') {
+      try {
+        parsed = JSON.parse(parsed)
+      } catch (e) {
+        return {}
+      }
+    }
+    return parsed
   } catch (e) {
     return {}
   }
