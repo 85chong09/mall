@@ -42,6 +42,10 @@
               <el-icon><Ticket /></el-icon>
               <span>优惠券管理</span>
             </el-menu-item>
+            <el-menu-item index="/users">
+              <el-icon><User /></el-icon>
+              <span>用户管理</span>
+            </el-menu-item>
           </el-menu>
         </el-aside>
         <el-container>
@@ -74,7 +78,8 @@ import {
   Warning, 
   Bell, 
   Ticket,
-  DataAnalysis
+  DataAnalysis,
+  User
 } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -93,10 +98,14 @@ const pageTitle = computed(() => {
     '/orders': '订单管理',
     '/refunds': '售后管理',
     '/notices': '通知管理',
-    '/coupons': '优惠券管理'
+    '/coupons': '优惠券管理',
+    '/users': '用户管理'
   }
   if (route.path.startsWith('/orders/') && route.path !== '/orders') {
     return '订单详情'
+  }
+  if (route.path.startsWith('/users/') && route.path !== '/users') {
+    return '用户详情'
   }
   return titles[route.path] || '电商管理后台'
 })

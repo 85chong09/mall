@@ -235,4 +235,38 @@ export const statisticsApi = {
   }
 }
 
+export const userApi = {
+  getUsers: (params) => {
+    return api.get('/users', { params })
+  },
+
+  getUser: (id) => {
+    return api.get(`/users/${id}`)
+  },
+
+  createUser: (data) => {
+    return api.post('/users', data)
+  },
+
+  updateUser: (id, data) => {
+    return api.put(`/users/${id}`, data)
+  },
+
+  addUserTag: (id, data) => {
+    return api.post(`/users/${id}/tags`, data)
+  },
+
+  removeUserTag: (id, tagId) => {
+    return api.delete(`/users/${id}/tags/${tagId}`)
+  },
+
+  searchUsers: (params) => {
+    return api.get('/users/search/select', { params })
+  },
+
+  getUserTags: () => {
+    return api.get('/users/tags/list')
+  }
+}
+
 export default api
