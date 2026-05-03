@@ -100,6 +100,10 @@ export const orderApi = {
     return api.post('/orders', data)
   },
 
+  createBatchOrders: (data) => {
+    return api.post('/orders/batch', data)
+  },
+
   updateOrderAmount: (id, data) => {
     return api.put(`/orders/${id}/amount`, data)
   },
@@ -134,6 +138,36 @@ export const orderApi = {
 
   auditRefund: (id, data) => {
     return api.put(`/orders/refunds/${id}/audit`, data)
+  }
+}
+
+export const noticeApi = {
+  getNotices: (params) => {
+    return api.get('/notices', { params })
+  },
+
+  getActiveNotices: (params) => {
+    return api.get('/notices/active', { params })
+  },
+
+  getNotice: (id) => {
+    return api.get(`/notices/${id}`)
+  },
+
+  createNotice: (data) => {
+    return api.post('/notices', data)
+  },
+
+  updateNotice: (id, data) => {
+    return api.put(`/notices/${id}`, data)
+  },
+
+  updateNoticeStatus: (id, data) => {
+    return api.put(`/notices/${id}/status`, data)
+  },
+
+  deleteNotice: (id) => {
+    return api.delete(`/notices/${id}`)
   }
 }
 

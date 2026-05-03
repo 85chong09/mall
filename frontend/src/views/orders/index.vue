@@ -68,10 +68,32 @@
       <template #header>
         <div class="card-header">
           <span>订单列表</span>
-          <el-button type="primary" @click="handleAddTestOrder">
-            <el-icon><Plus /></el-icon>
-            模拟下单
-          </el-button>
+          <el-dropdown>
+            <el-button type="primary">
+              <el-icon><Plus /></el-icon>
+              模拟下单
+              <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item @click="handleAddTestOrder">
+                  生成单个测试订单
+                </el-dropdown-item>
+                <el-dropdown-item @click="handleBatchOrders(5)">
+                  批量生成5个订单（各种状态）
+                </el-dropdown-item>
+                <el-dropdown-item @click="handleBatchOrders(10)">
+                  批量生成10个订单（各种状态）
+                </el-dropdown-item>
+                <el-dropdown-item @click="handleBatchOrders(20)">
+                  批量生成20个订单（各种状态）
+                </el-dropdown-item>
+                <el-dropdown-item divided @click="handleBatchOrdersDialog">
+                  自定义数量生成
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </template>
 
@@ -267,6 +289,43 @@
         <el-button type="primary" @click="handleSubmitTag">确定</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog
+      v-model="batchOrdersDialogVisible"
+      title="批量生成订单"
+      width="500px"
+    >
+      <el-form :model="batchForm" label-width="120px">
+        <el-form-item label="生成数量">
+          <el-input-number
+            v-model="batchForm.count"
+            :min="1"
+            :max="100"
+            :step="1"
+          />
+          <span class="tip-text">建议每次不超过50个</span>
+        </el-form-item>
+        <el-form-item label="状态说明">
+          <div class="status-desc">
+            <p>系统将随机生成以下各种状态的订单：</p>
+            <ul>
+              <li><el-tag size="small" type="warning">待支付</el-tag> - 订单已创建，等待用户支付</li>
+              <li><el-tag size="small" type="warning">待发货</el-tag> - 已支付，等待发货</li>
+              <li><el-tag size="small" type="primary">已发货</el-tag> - 已发货，含物流信息</li>
+              <li><el-tag size="small" type="success">已完成</el-tag> - 已签收，订单完成</li>
+              <li><el-tag size="small" type="danger">已取消</el-tag> - 订单已取消</li>
+              <li><el-tag size="small" type="info">已退款</el-tag> - 含售后审核记录</li>
+            </ul>
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="batchOrdersDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirmBatchOrders" :loading="batchLoading">
+          开始生成
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -316,6 +375,12 @@ const tagForm = reactive({
 })
 
 const selectedTags = ref([])
+
+const batchOrdersDialogVisible = ref(false)
+const batchLoading = ref(false)
+const batchForm = reactive({
+  count: 10
+})
 
 const fetchOrders = async () => {
   loading.value = true
@@ -507,6 +572,38 @@ const handleAddTestOrder = async () => {
   }
 }
 
+const handleBatchOrders = async (count) => {
+  try {
+    batchLoading.value = true
+    const result = await orderApi.createBatchOrders({ count })
+    ElMessage.success(result.message)
+    fetchOrders()
+  } catch (error) {
+    console.error('批量生成订单失败:', error)
+  } finally {
+    batchLoading.value = false
+  }
+}
+
+const handleBatchOrdersDialog = () => {
+  batchForm.count = 10
+  batchOrdersDialogVisible.value = true
+}
+
+const handleConfirmBatchOrders = async () => {
+  try {
+    batchLoading.value = true
+    const result = await orderApi.createBatchOrders({ count: batchForm.count })
+    ElMessage.success(result.message)
+    batchOrdersDialogVisible.value = false
+    fetchOrders()
+  } catch (error) {
+    console.error('批量生成订单失败:', error)
+  } finally {
+    batchLoading.value = false
+  }
+}
+
 const getPayStatusType = (status) => {
   const typeMap = {
     pending: 'warning',
@@ -662,5 +759,35 @@ onMounted(() => {
   margin-top: 5px;
   font-size: 12px;
   color: #909399;
+}
+
+.tip-text {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #909399;
+}
+
+.status-desc {
+  font-size: 13px;
+  color: #606266;
+}
+
+.status-desc p {
+  margin-bottom: 10px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.status-desc ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.status-desc li {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 </style>

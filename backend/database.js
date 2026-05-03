@@ -159,6 +159,19 @@ const initDatabase = () => {
         )
       `);
 
+      db.run(`
+        CREATE TABLE IF NOT EXISTS notices (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          type TEXT NOT NULL DEFAULT 'system_notice',
+          title TEXT NOT NULL,
+          content TEXT,
+          is_active INTEGER DEFAULT 1,
+          sort_order INTEGER DEFAULT 0,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
       db.get("SELECT name FROM sqlite_master WHERE type='table' AND name='categories'", (err, row) => {
         if (!row) {
           const categories = [

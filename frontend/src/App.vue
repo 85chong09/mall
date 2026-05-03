@@ -30,6 +30,10 @@
               <el-icon><Warning /></el-icon>
               <span>售后管理</span>
             </el-menu-item>
+            <el-menu-item index="/notices">
+              <el-icon><Bell /></el-icon>
+              <span>通知管理</span>
+            </el-menu-item>
           </el-menu>
         </el-aside>
         <el-container>
@@ -69,7 +73,8 @@ const pageTitle = computed(() => {
     '/products/edit': '编辑商品',
     '/categories': '分类管理',
     '/orders': '订单管理',
-    '/refunds': '售后管理'
+    '/refunds': '售后管理',
+    '/notices': '通知管理'
   }
   if (route.path.startsWith('/orders/') && route.path !== '/orders') {
     return '订单详情'

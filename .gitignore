@@ -69,4 +69,9 @@ coverage/
 # package-lock.json
 # yarn.lock
 # pnpm-lock.yaml
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
 backend/data/mall.db

@@ -655,4 +655,201 @@ router.put('/refunds/:id/audit', async (req, res) => {
   }
 });
 
+const randomElement = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+const randomPhone = () => {
+  const prefixes = ['130', '131', '132', '133', '134', '135', '136', '137', '138', '139', 
+                    '150', '151', '152', '153', '155', '156', '157', '158', '159',
+                    '180', '181', '182', '183', '184', '185', '186', '187', '188', '189'];
+  const prefix = randomElement(prefixes);
+  const suffix = String(Math.floor(Math.random() * 100000000)).padStart(8, '0');
+  return prefix + suffix;
+};
+
+const randomAddress = () => {
+  const provinces = ['北京市', '上海市', '广东省', '江苏省', '浙江省', '四川省', '湖北省', '山东省'];
+  const cities = ['朝阳区', '海淀区', '浦东新区', '南山区', '西湖区', '武侯区', '洪山区', '市南区'];
+  const streets = ['中关村大街', '人民广场', '科技园路', '创业大街', '创新路', '和平路', '解放路', '建设路'];
+  const numbers = ['123号', '456号', '789号', '100号', '200号'];
+  return `${randomElement(provinces)}${randomElement(cities)}${randomElement(streets)}${randomElement(numbers)}`;
+};
+
+const randomName = () => {
+  const surnames = ['张', '王', '李', '刘', '陈', '杨', '赵', '黄', '周', '吴'];
+  const names = ['伟', '芳', '娜', '秀英', '敏', '静', '丽', '强', '磊', '军', '洋', '婷', '浩', '宇'];
+  return randomElement(surnames) + randomElement(names) + (Math.random() > 0.5 ? randomElement(names) : '');
+};
+
+const logisticsCompanies = ['顺丰速运', '中通快递', '圆通速递', '申通快递', '韵达快递', '京东物流', '百世快递'];
+
+router.post('/batch', async (req, res) => {
+  try {
+    const { count = 10, statusTypes = ['all'] } = req.body;
+
+    const statusCombinations = [
+      { pay_status: 'pending', order_status: 'pending', label: '待支付' },
+      { pay_status: 'paid', order_status: 'paid', label: '待发货' },
+      { pay_status: 'paid', order_status: 'shipped', label: '已发货' },
+      { pay_status: 'paid', order_status: 'completed', label: '已完成' },
+      { pay_status: 'cancelled', order_status: 'cancelled', label: '已取消' },
+      { pay_status: 'refunded', order_status: 'refunded', label: '已退款' },
+    ];
+
+    const products = await database.all(`SELECT * FROM products WHERE status = 'on_sale'`);
+    
+    if (products.length === 0) {
+      return res.status(400).json({ success: false, message: '没有可用于生成订单的商品' });
+    }
+
+    const createdOrders = [];
+
+    for (let i = 0; i < count; i++) {
+      const statusCombo = randomElement(statusCombinations);
+      const orderNo = generateOrderNo();
+      
+      const userName = randomName();
+      const userPhone = randomPhone();
+      const receiverName = randomName();
+      const receiverPhone = randomPhone();
+      const receiverAddress = randomAddress();
+
+      const selectedProducts = [];
+      const numProducts = Math.floor(Math.random() * 3) + 1;
+      let totalAmount = 0;
+
+      for (let j = 0; j < numProducts; j++) {
+        const product = randomElement(products);
+        const quantity = Math.floor(Math.random() * 3) + 1;
+        
+        const skus = await database.all(
+          `SELECT * FROM product_skus WHERE product_id = ? AND status = 'active'`,
+          [product.id]
+        );
+
+        let price = product.selling_price;
+        let skuSpecs = null;
+        let skuId = null;
+
+        if (skus.length > 0) {
+          const selectedSku = randomElement(skus);
+          price = selectedSku.price;
+          skuSpecs = selectedSku.specs;
+          skuId = selectedSku.id;
+        }
+
+        const subtotal = price * quantity;
+        totalAmount += subtotal;
+
+        selectedProducts.push({
+          product_id: product.id,
+          sku_id: skuId,
+          product_title: product.title,
+          sku_specs: skuSpecs,
+          price: price,
+          quantity: quantity,
+          subtotal: subtotal
+        });
+      }
+
+      const discountAmount = Math.random() > 0.7 ? Math.floor(totalAmount * 0.1 * 100) / 100 : 0;
+      const payAmount = totalAmount - discountAmount;
+
+      const result = await database.run(
+        `INSERT INTO orders (
+          order_no, user_id, user_name, user_phone, total_amount, discount_amount, 
+          pay_amount, pay_status, order_status, receiver_name, receiver_phone, 
+          receiver_address, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '-' || (Math.floor(Math.random() * 30)) || ' days'))`,
+        [
+          orderNo, Math.floor(Math.random() * 1000) + 1, userName, userPhone, 
+          totalAmount, discountAmount, payAmount,
+          statusCombo.pay_status, statusCombo.order_status,
+          receiverName, receiverPhone, receiverAddress
+        ]
+      );
+
+      const orderId = result.lastID;
+
+      for (let item of selectedProducts) {
+        await database.run(
+          `INSERT INTO order_items (
+            order_id, product_id, sku_id, product_title, sku_specs, 
+            price, quantity, subtotal
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            orderId, item.product_id, item.sku_id, item.product_title, 
+            item.sku_specs, item.price, item.quantity, item.subtotal
+          ]
+        );
+      }
+
+      if (statusCombo.order_status === 'shipped' || statusCombo.order_status === 'completed') {
+        const logisticsCompany = randomElement(logisticsCompanies);
+        const trackingNumber = 'SF' + String(Math.floor(Math.random() * 10000000000)).padStart(11, '0');
+        
+        const shippedDays = Math.floor(Math.random() * 7) + 1;
+        const deliveredDays = statusCombo.order_status === 'completed' ? Math.floor(Math.random() * 3) + 1 : null;
+
+        await database.run(
+          `INSERT INTO order_logistics (
+            order_id, logistics_company, tracking_number, status, 
+            shipped_at, delivered_at
+          ) VALUES (?, ?, ?, ?, 
+            datetime('now', '-' || ? || ' days'), 
+            ${deliveredDays ? `datetime('now', '-' || (shippedDays + deliveredDays) || ' days')` : 'NULL'})`,
+          [orderId, logisticsCompany, trackingNumber, 
+           statusCombo.order_status === 'completed' ? 'delivered' : 'shipped',
+           shippedDays]
+        );
+      }
+
+      if (statusCombo.order_status === 'refunded') {
+        const refundNo = generateRefundNo();
+        const refundTypes = ['refund_only', 'return_and_refund'];
+        const refundType = randomElement(refundTypes);
+        
+        const reasons = [
+          '商品质量问题',
+          '发错货/漏发货',
+          '商品与描述不符',
+          '用户个人原因',
+          '物流损坏'
+        ];
+        const reason = randomElement(reasons);
+
+        await database.run(
+          `INSERT INTO refunds (
+            order_id, refund_no, refund_type, reason, amount, status,
+            apply_time, audit_time
+          ) VALUES (?, ?, ?, ?, ?, 'approved',
+            datetime('now', '-' || (Math.floor(Math.random() * 10) + 5) || ' days'),
+            datetime('now', '-' || Math.floor(Math.random() * 5) || ' days'))`,
+          [orderId, refundNo, refundType, reason, payAmount * 0.8]
+        );
+      }
+
+      createdOrders.push({
+        id: orderId,
+        order_no: orderNo,
+        pay_status: statusCombo.pay_status,
+        order_status: statusCombo.order_status,
+        total_amount: totalAmount,
+        pay_amount: payAmount
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `成功生成 ${createdOrders.length} 个订单`,
+      data: {
+        count: createdOrders.length,
+        orders: createdOrders
+      }
+    });
+  } catch (error) {
+    console.error('批量生成订单失败:', error);
+    res.status(500).json({ success: false, message: '批量生成订单失败' });
+  }
+});
+
 module.exports = router;
