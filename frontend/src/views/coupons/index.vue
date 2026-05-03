@@ -308,40 +308,41 @@
           </el-text>
         </el-form-item>
         
-        <el-form-item label="发放用户">
-          <div class="user-list-container">
-            <div v-for="(user, index) in distributeForm.users" :key="index" class="user-item">
-              <el-input
-                v-model="user.user_name"
-                placeholder="用户名"
-                style="width: 120px"
-                clearable
-              />
-              <el-input
-                v-model="user.user_phone"
-                placeholder="手机号"
-                style="width: 130px; margin-left: 10px"
-                clearable
-              />
-              <el-input
-                v-model="user.user_id"
-                placeholder="用户ID"
-                style="width: 100px; margin-left: 10px"
-                clearable
-              />
-              <el-button 
-                type="danger" 
-                link 
-                @click="removeUser(index)"
-                style="margin-left: 10px"
-              >
-                删除
-              </el-button>
-            </div>
-            <el-button type="primary" link @click="addUser">
-              <el-icon><Plus /></el-icon>
-              添加用户
-            </el-button>
+        <el-form-item label="选择用户" prop="selectedUsers">
+          <el-select
+            v-model="distributeForm.selectedUserIds"
+            multiple
+            filterable
+            remote
+            reserve-keyword
+            placeholder="请输入昵称或手机号搜索用户"
+            :remote-method="searchUsers"
+            :loading="userSearchLoading"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in userOptions"
+              :key="item.id"
+              :label="`${item.nickname || '未设置昵称'} (${item.phone || '未绑定手机'})`"
+              :value="item.id"
+            />
+          </el-select>
+          <el-text class="tip-text" type="info" style="display: block; margin-top: 8px;">
+            提示：只能选择已存在的用户进行发放。如需发放给新用户，请先在用户管理中添加。
+          </el-text>
+        </el-form-item>
+
+        <el-form-item v-if="distributeForm.selectedUserIds.length > 0" label="已选用户">
+          <div class="selected-users-container">
+            <el-tag
+              v-for="userId in distributeForm.selectedUserIds"
+              :key="userId"
+              closable
+              @close="removeSelectedUser(userId)"
+              style="margin-right: 8px; margin-bottom: 8px;"
+            >
+              {{ getUserDisplayText(userId) }}
+            </el-tag>
           </div>
         </el-form-item>
       </el-form>
@@ -424,7 +425,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { couponApi } from '@/api'
+import { couponApi, userApi } from '@/api'
 import { Search, Plus } from '@element-plus/icons-vue'
 
 const loading = ref(false)
@@ -486,26 +487,26 @@ const dialogTitle = computed(() => {
 const distributeDialogVisible = ref(false)
 const distributeFormRef = ref(null)
 const currentCoupon = ref({})
+const userSearchLoading = ref(false)
+const userOptions = ref([])
+const selectedUsersMap = ref(new Map())
 
 const distributeForm = reactive({
   quantity: 1,
-  users: [
-    { user_name: '', user_phone: '', user_id: '' }
-  ]
+  selectedUserIds: []
 })
 
 const distributeRules = {
-  users: [
+  selectedUserIds: [
     { 
       validator: (rule, value, callback) => {
-        const hasValidUser = value.some(user => user.user_id || user.user_name || user.user_phone)
-        if (!hasValidUser) {
-          callback(new Error('请至少添加一个有效的用户'))
+        if (!value || value.length === 0) {
+          callback(new Error('请至少选择一个用户'))
         } else {
           callback()
         }
       },
-      trigger: 'blur'
+      trigger: 'change'
     }
   ]
 }
@@ -676,53 +677,79 @@ const handleCurrentChange = (val) => {
 const handleDistribute = (row) => {
   currentCoupon.value = row
   distributeForm.quantity = 1
-  distributeForm.users = [
-    { user_name: '', user_phone: '', user_id: '' }
-  ]
+  distributeForm.selectedUserIds = []
+  userOptions.value = []
+  selectedUsersMap.value.clear()
   distributeDialogVisible.value = true
 }
 
-const addUser = () => {
-  distributeForm.users.push({ user_name: '', user_phone: '', user_id: '' })
+const searchUsers = async (query) => {
+  if (!query || query.trim() === '') {
+    userOptions.value = []
+    return
+  }
+
+  userSearchLoading.value = true
+  try {
+    const result = await userApi.searchUsers({ keyword: query, page: 1, pageSize: 20 })
+    userOptions.value = result.data.users || []
+    
+    // 缓存用户信息
+    for (const user of userOptions.value) {
+      selectedUsersMap.value.set(user.id, user)
+    }
+  } catch (error) {
+    console.error('搜索用户失败:', error)
+    userOptions.value = []
+  } finally {
+    userSearchLoading.value = false
+  }
 }
 
-const removeUser = (index) => {
-  if (distributeForm.users.length > 1) {
-    distributeForm.users.splice(index, 1)
-  } else {
-    ElMessage.warning('至少需要保留一个用户')
+const getUserDisplayText = (userId) => {
+  const user = selectedUsersMap.value.get(userId)
+  if (user) {
+    return `${user.nickname || '未设置昵称'} (${user.phone || '未绑定手机'})`
+  }
+  return `用户ID: ${userId}`
+}
+
+const removeSelectedUser = (userId) => {
+  const index = distributeForm.selectedUserIds.indexOf(userId)
+  if (index > -1) {
+    distributeForm.selectedUserIds.splice(index, 1)
   }
 }
 
 const handleDistributeSubmit = async () => {
   if (!distributeFormRef.value) return
   
-  const validUsers = distributeForm.users.filter(user => user.user_id || user.user_name || user.user_phone)
-  
-  if (validUsers.length === 0) {
-    ElMessage.warning('请至少添加一个有效的用户')
-    return
-  }
+  await distributeFormRef.value.validate(async (valid) => {
+    if (!valid) return
 
-  if (validUsers.length > currentCoupon.value.total_count - currentCoupon.value.receive_count) {
-    ElMessage.warning('发放数量不能超过剩余数量')
-    return
-  }
+    if (distributeForm.selectedUserIds.length === 0) {
+      ElMessage.warning('请至少选择一个用户')
+      return
+    }
 
-  const usersWithId = validUsers.map((user, index) => ({
-    user_id: user.user_id || `temp_${Date.now()}_${index}`,
-    user_name: user.user_name,
-    user_phone: user.user_phone
-  }))
+    if (distributeForm.selectedUserIds.length > currentCoupon.value.total_count - currentCoupon.value.receive_count) {
+      ElMessage.warning('发放数量不能超过剩余数量')
+      return
+    }
 
-  try {
-    const result = await couponApi.distributeCoupon(currentCoupon.value.id, { users: usersWithId })
-    ElMessage.success(result.data.message)
-    distributeDialogVisible.value = false
-    fetchCoupons()
-  } catch (error) {
-    console.error('发放失败:', error)
-  }
+    const users = distributeForm.selectedUserIds.map(userId => ({
+      user_id: userId
+    }))
+
+    try {
+      const result = await couponApi.distributeCoupon(currentCoupon.value.id, { users })
+      ElMessage.success(result.data.message)
+      distributeDialogVisible.value = false
+      fetchCoupons()
+    } catch (error) {
+      console.error('发放失败:', error)
+    }
+  })
 }
 
 const handleViewRecords = (row) => {

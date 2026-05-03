@@ -417,6 +417,23 @@ router.post('/:id/distribute', async (req, res) => {
 
     for (const user of users) {
       try {
+        if (!user.user_id) {
+          failedCount++;
+          errors.push(`用户 ${user.user_name || '未知'} 缺少用户ID`);
+          continue;
+        }
+
+        const existingUser = await database.get(
+          `SELECT id, nickname, phone FROM users WHERE id = ?`,
+          [user.user_id]
+        );
+
+        if (!existingUser) {
+          failedCount++;
+          errors.push(`用户 ${user.user_name || user.user_id} 不存在，请先在用户管理中添加该用户`);
+          continue;
+        }
+
         const userCouponCount = await database.get(
           `SELECT COUNT(*) as count FROM user_coupons WHERE coupon_id = ? AND user_id = ?`,
           [id, user.user_id]
@@ -424,11 +441,11 @@ router.post('/:id/distribute', async (req, res) => {
 
         if (userCouponCount.count >= coupon.per_user_limit) {
           failedCount++;
-          errors.push(`用户 ${user.user_name || user.user_id} 已达到领取上限`);
+          errors.push(`用户 ${existingUser.nickname || existingUser.phone || user.user_id} 已达到领取上限`);
           continue;
         }
 
-        stmt.run(id, user.user_id, user.user_name || null, user.user_phone || null);
+        stmt.run(id, user.user_id, existingUser.nickname, existingUser.phone);
         successCount++;
       } catch (err) {
         failedCount++;
