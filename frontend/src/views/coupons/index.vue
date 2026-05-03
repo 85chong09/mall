@@ -208,16 +208,26 @@
           </el-text>
         </el-form-item>
 
-        <el-form-item label="有效期">
+        <el-form-item label="有效期开始">
           <el-date-picker
-            v-model="couponForm.dateRange"
-            type="daterange"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
+            v-model="couponForm.start_time"
+            type="datetime"
+            placeholder="选择开始日期时间"
             value-format="YYYY-MM-DD HH:mm:ss"
-            :default-time="['00:00:00', '23:59:59']"
-            style="width: 380px"
+            style="width: 220px"
+          />
+          <el-text class="tip-text" type="info">
+            （不选表示无开始时间限制）
+          </el-text>
+        </el-form-item>
+
+        <el-form-item label="有效期结束">
+          <el-date-picker
+            v-model="couponForm.end_time"
+            type="datetime"
+            placeholder="选择结束日期时间"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            style="width: 220px"
           />
           <el-text class="tip-text" type="info">
             （不选表示永久有效）
@@ -440,7 +450,8 @@ const couponForm = reactive({
   type: 'full_reduction',
   discount_value: 10,
   min_amount: 0,
-  dateRange: [],
+  start_time: null,
+  end_time: null,
   total_count: 100,
   per_user_limit: 1,
   distribution_type: 'public',
@@ -556,15 +567,8 @@ const handleEdit = (row) => {
   couponForm.type = row.type
   couponForm.discount_value = row.discount_value
   couponForm.min_amount = row.min_amount
-  
-  if (row.start_time || row.end_time) {
-    couponForm.dateRange = []
-    if (row.start_time) couponForm.dateRange[0] = row.start_time
-    if (row.end_time) couponForm.dateRange[1] = row.end_time
-  } else {
-    couponForm.dateRange = []
-  }
-  
+  couponForm.start_time = row.start_time || null
+  couponForm.end_time = row.end_time || null
   couponForm.total_count = row.total_count
   couponForm.per_user_limit = row.per_user_limit
   couponForm.distribution_type = row.distribution_type
@@ -620,16 +624,13 @@ const handleSubmit = async () => {
           type: couponForm.type,
           discount_value: couponForm.discount_value,
           min_amount: couponForm.min_amount,
+          start_time: couponForm.start_time,
+          end_time: couponForm.end_time,
           total_count: couponForm.total_count,
           per_user_limit: couponForm.per_user_limit,
           distribution_type: couponForm.distribution_type,
           status: couponForm.status,
           description: couponForm.description
-        }
-
-        if (couponForm.dateRange && couponForm.dateRange.length === 2) {
-          data.start_time = couponForm.dateRange[0]
-          data.end_time = couponForm.dateRange[1]
         }
 
         if (editingId.value) {
@@ -653,7 +654,8 @@ const resetCouponForm = () => {
   couponForm.type = 'full_reduction'
   couponForm.discount_value = 10
   couponForm.min_amount = 0
-  couponForm.dateRange = []
+  couponForm.start_time = null
+  couponForm.end_time = null
   couponForm.total_count = 100
   couponForm.per_user_limit = 1
   couponForm.distribution_type = 'public'
