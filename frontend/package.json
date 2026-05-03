@@ -1,0 +1,24 @@
+{
+  "name": "mall-frontend",
+  "version": "1.0.0",
+  "description": "电商管理后台系统 - 前端界面",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": ["e-commerce", "admin", "vue"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "vue": "^3.4.21",
+    "vue-router": "^4.3.0",
+    "axios": "^1.6.8",
+    "element-plus": "^2.6.1",
+    "@element-plus/icons-vue": "^2.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.4",
+    "vite": "^5.2.0"
+  }
+}
