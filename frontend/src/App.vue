@@ -22,6 +22,14 @@
               <el-icon><Menu /></el-icon>
               <span>分类管理</span>
             </el-menu-item>
+            <el-menu-item index="/orders">
+              <el-icon><Document /></el-icon>
+              <span>订单管理</span>
+            </el-menu-item>
+            <el-menu-item index="/refunds">
+              <el-icon><Warning /></el-icon>
+              <span>售后管理</span>
+            </el-menu-item>
           </el-menu>
         </el-aside>
         <el-container>
@@ -59,7 +67,12 @@ const pageTitle = computed(() => {
     '/products': '商品列表',
     '/products/add': '发布商品',
     '/products/edit': '编辑商品',
-    '/categories': '分类管理'
+    '/categories': '分类管理',
+    '/orders': '订单管理',
+    '/refunds': '售后管理'
+  }
+  if (route.path.startsWith('/orders/') && route.path !== '/orders') {
+    return '订单详情'
   }
   return titles[route.path] || '电商管理后台'
 })

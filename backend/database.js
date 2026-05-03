@@ -77,6 +77,88 @@ const initDatabase = () => {
         )
       `);
 
+      db.run(`
+        CREATE TABLE IF NOT EXISTS orders (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          order_no TEXT UNIQUE NOT NULL,
+          user_id INTEGER DEFAULT 0,
+          user_name TEXT,
+          user_phone TEXT,
+          total_amount REAL NOT NULL DEFAULT 0,
+          discount_amount REAL DEFAULT 0,
+          pay_amount REAL NOT NULL DEFAULT 0,
+          pay_status TEXT DEFAULT 'pending',
+          order_status TEXT DEFAULT 'pending',
+          receiver_name TEXT NOT NULL,
+          receiver_phone TEXT NOT NULL,
+          receiver_address TEXT NOT NULL,
+          remark TEXT,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          paid_at DATETIME
+        )
+      `);
+
+      db.run(`
+        CREATE TABLE IF NOT EXISTS order_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          order_id INTEGER NOT NULL,
+          product_id INTEGER NOT NULL,
+          sku_id INTEGER,
+          product_title TEXT NOT NULL,
+          sku_specs TEXT,
+          price REAL NOT NULL,
+          quantity INTEGER NOT NULL DEFAULT 1,
+          subtotal REAL NOT NULL,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (order_id) REFERENCES orders(id),
+          FOREIGN KEY (product_id) REFERENCES products(id)
+        )
+      `);
+
+      db.run(`
+        CREATE TABLE IF NOT EXISTS order_logistics (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          order_id INTEGER NOT NULL,
+          logistics_company TEXT,
+          tracking_number TEXT,
+          status TEXT DEFAULT 'pending',
+          shipped_at DATETIME,
+          delivered_at DATETIME,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (order_id) REFERENCES orders(id)
+        )
+      `);
+
+      db.run(`
+        CREATE TABLE IF NOT EXISTS order_tags (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          order_id INTEGER NOT NULL,
+          tag_name TEXT NOT NULL,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (order_id) REFERENCES orders(id)
+        )
+      `);
+
+      db.run(`
+        CREATE TABLE IF NOT EXISTS refunds (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          order_id INTEGER NOT NULL,
+          refund_no TEXT UNIQUE NOT NULL,
+          refund_type TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          amount REAL NOT NULL,
+          status TEXT DEFAULT 'pending',
+          apply_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+          audit_time DATETIME,
+          audit_remark TEXT,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (order_id) REFERENCES orders(id)
+        )
+      `);
+
       db.get("SELECT name FROM sqlite_master WHERE type='table' AND name='categories'", (err, row) => {
         if (!row) {
           const categories = [

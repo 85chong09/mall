@@ -24,6 +24,21 @@ const routes = [
     path: '/categories',
     name: 'Categories',
     component: () => import('@/views/categories/index.vue')
+  },
+  {
+    path: '/orders',
+    name: 'Orders',
+    component: () => import('@/views/orders/index.vue')
+  },
+  {
+    path: '/orders/:id',
+    name: 'OrderDetail',
+    component: () => import('@/views/orders/detail.vue')
+  },
+  {
+    path: '/refunds',
+    name: 'Refunds',
+    component: () => import('@/views/orders/refunds.vue')
   }
 ]
 

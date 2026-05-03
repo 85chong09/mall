@@ -87,4 +87,54 @@ export const categoryApi = {
   }
 }
 
+export const orderApi = {
+  getOrders: (params) => {
+    return api.get('/orders', { params })
+  },
+
+  getOrder: (id) => {
+    return api.get(`/orders/${id}`)
+  },
+
+  createOrder: (data) => {
+    return api.post('/orders', data)
+  },
+
+  updateOrderAmount: (id, data) => {
+    return api.put(`/orders/${id}/amount`, data)
+  },
+
+  updateOrderLogistics: (id, data) => {
+    return api.put(`/orders/${id}/logistics`, data)
+  },
+
+  addOrderTag: (id, data) => {
+    return api.post(`/orders/${id}/tags`, data)
+  },
+
+  removeOrderTag: (id, tagId) => {
+    return api.delete(`/orders/${id}/tags/${tagId}`)
+  },
+
+  updateOrderStatus: (id, data) => {
+    return api.put(`/orders/${id}/status`, data)
+  },
+
+  getRefunds: (params) => {
+    return api.get('/orders/refunds/list', { params })
+  },
+
+  getRefund: (id) => {
+    return api.get(`/orders/refunds/${id}`)
+  },
+
+  createRefund: (id, data) => {
+    return api.post(`/orders/${id}/refunds`, data)
+  },
+
+  auditRefund: (id, data) => {
+    return api.put(`/orders/refunds/${id}/audit`, data)
+  }
+}
+
 export default api
