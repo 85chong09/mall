@@ -34,6 +34,10 @@
               <el-icon><Bell /></el-icon>
               <span>通知管理</span>
             </el-menu-item>
+            <el-menu-item index="/coupons">
+              <el-icon><Ticket /></el-icon>
+              <span>优惠券管理</span>
+            </el-menu-item>
           </el-menu>
         </el-aside>
         <el-container>
@@ -59,6 +63,14 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import { 
+  Goods, 
+  Menu, 
+  Document, 
+  Warning, 
+  Bell, 
+  Ticket 
+} from '@element-plus/icons-vue'
 
 const route = useRoute()
 
@@ -74,7 +86,8 @@ const pageTitle = computed(() => {
     '/categories': '分类管理',
     '/orders': '订单管理',
     '/refunds': '售后管理',
-    '/notices': '通知管理'
+    '/notices': '通知管理',
+    '/coupons': '优惠券管理'
   }
   if (route.path.startsWith('/orders/') && route.path !== '/orders') {
     return '订单详情'

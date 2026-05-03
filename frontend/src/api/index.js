@@ -171,4 +171,50 @@ export const noticeApi = {
   }
 }
 
+export const couponApi = {
+  getCoupons: (params) => {
+    return api.get('/coupons', { params })
+  },
+
+  getPublicCoupons: () => {
+    return api.get('/coupons/public')
+  },
+
+  getCoupon: (id) => {
+    return api.get(`/coupons/${id}`)
+  },
+
+  createCoupon: (data) => {
+    return api.post('/coupons', data)
+  },
+
+  updateCoupon: (id, data) => {
+    return api.put(`/coupons/${id}`, data)
+  },
+
+  updateCouponStatus: (id, data) => {
+    return api.put(`/coupons/${id}/status`, data)
+  },
+
+  deleteCoupon: (id) => {
+    return api.delete(`/coupons/${id}`)
+  },
+
+  receiveCoupon: (id, data) => {
+    return api.post(`/coupons/${id}/receive`, data)
+  },
+
+  distributeCoupon: (id, data) => {
+    return api.post(`/coupons/${id}/distribute`, data)
+  },
+
+  getCouponUserCoupons: (id, params) => {
+    return api.get(`/coupons/${id}/user-coupons`, { params })
+  },
+
+  getUserCoupons: (userId, params) => {
+    return api.get(`/coupons/user/${userId}/list`, { params })
+  }
+}
+
 export default api

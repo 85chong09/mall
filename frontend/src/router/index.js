@@ -44,6 +44,11 @@ const routes = [
     path: '/notices',
     name: 'Notices',
     component: () => import('@/views/notices/index.vue')
+  },
+  {
+    path: '/coupons',
+    name: 'Coupons',
+    component: () => import('@/views/coupons/index.vue')
   }
 ]
 

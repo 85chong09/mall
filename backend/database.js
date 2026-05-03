@@ -172,6 +172,43 @@ const initDatabase = () => {
         )
       `);
 
+      db.run(`
+        CREATE TABLE IF NOT EXISTS coupons (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          type TEXT NOT NULL DEFAULT 'full_reduction',
+          discount_value REAL NOT NULL DEFAULT 0,
+          min_amount REAL NOT NULL DEFAULT 0,
+          start_time DATETIME,
+          end_time DATETIME,
+          total_count INTEGER NOT NULL DEFAULT 0,
+          used_count INTEGER NOT NULL DEFAULT 0,
+          receive_count INTEGER NOT NULL DEFAULT 0,
+          per_user_limit INTEGER NOT NULL DEFAULT 1,
+          distribution_type TEXT NOT NULL DEFAULT 'public',
+          status TEXT NOT NULL DEFAULT 'active',
+          description TEXT,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      db.run(`
+        CREATE TABLE IF NOT EXISTS user_coupons (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          coupon_id INTEGER NOT NULL,
+          user_id INTEGER NOT NULL,
+          user_name TEXT,
+          user_phone TEXT,
+          status TEXT NOT NULL DEFAULT 'unused',
+          received_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          used_at DATETIME,
+          order_id INTEGER,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (coupon_id) REFERENCES coupons(id)
+        )
+      `);
+
       db.get("SELECT name FROM sqlite_master WHERE type='table' AND name='categories'", (err, row) => {
         if (!row) {
           const categories = [
