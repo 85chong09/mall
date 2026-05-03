@@ -14,6 +14,10 @@
             text-color="#bfcbd9"
             active-text-color="#409EFF"
           >
+            <el-menu-item index="/statistics">
+              <el-icon><DataAnalysis /></el-icon>
+              <span>数据统计</span>
+            </el-menu-item>
             <el-menu-item index="/products">
               <el-icon><Goods /></el-icon>
               <span>商品管理</span>
@@ -69,7 +73,8 @@ import {
   Document, 
   Warning, 
   Bell, 
-  Ticket 
+  Ticket,
+  DataAnalysis
 } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -80,6 +85,7 @@ const activeMenu = computed(() => {
 
 const pageTitle = computed(() => {
   const titles = {
+    '/statistics': '数据统计',
     '/products': '商品列表',
     '/products/add': '发布商品',
     '/products/edit': '编辑商品',

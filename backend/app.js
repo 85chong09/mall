@@ -24,12 +24,14 @@ const categoriesRouter = require('./routes/categories');
 const ordersRouter = require('./routes/orders');
 const noticesRouter = require('./routes/notices');
 const couponsRouter = require('./routes/coupons');
+const statisticsRouter = require('./routes/statistics');
 
 app.use('/api/products', productsRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/notices', noticesRouter);
 app.use('/api/coupons', couponsRouter);
+app.use('/api/statistics', statisticsRouter);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: '电商管理后台系统运行正常' });

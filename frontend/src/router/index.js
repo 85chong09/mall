@@ -3,7 +3,12 @@ import { createRouter, createWebHistory } from 'vue-router'
 const routes = [
   {
     path: '/',
-    redirect: '/products'
+    redirect: '/statistics'
+  },
+  {
+    path: '/statistics',
+    name: 'Statistics',
+    component: () => import('@/views/statistics/index.vue')
   },
   {
     path: '/products',

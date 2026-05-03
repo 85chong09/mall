@@ -217,4 +217,22 @@ export const couponApi = {
   }
 }
 
+export const statisticsApi = {
+  getDashboard: () => {
+    return api.get('/statistics/dashboard')
+  },
+
+  getSalesTrend: (params) => {
+    return api.get('/statistics/sales-trend', { params })
+  },
+
+  getTopProducts: (params) => {
+    return api.get('/statistics/top-products', { params })
+  },
+
+  getTransaction: (params) => {
+    return api.get('/statistics/transaction', { params })
+  }
+}
+
 export default api
