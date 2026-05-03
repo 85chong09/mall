@@ -682,6 +682,78 @@ const randomName = () => {
 
 const logisticsCompanies = ['顺丰速运', '中通快递', '圆通速递', '申通快递', '韵达快递', '京东物流', '百世快递'];
 
+const ensureTestProducts = async () => {
+  const existingProducts = await database.all(`SELECT * FROM products`);
+  
+  if (existingProducts.length > 0) {
+    return existingProducts;
+  }
+
+  const defaultProducts = [
+    {
+      title: 'iPhone 15 Pro Max',
+      description: '最新款苹果手机，A17 Pro芯片，钛金属边框',
+      original_price: 9999,
+      selling_price: 8999,
+      category_id: null,
+      status: 'on_sale',
+      is_recommended: 1
+    },
+    {
+      title: 'MacBook Pro 14寸',
+      description: 'M3 Pro芯片，专业级性能，长效续航',
+      original_price: 14999,
+      selling_price: 13999,
+      category_id: null,
+      status: 'on_sale',
+      is_recommended: 1
+    },
+    {
+      title: '男士商务西装',
+      description: '高品质面料，修身版型，适合商务场合',
+      original_price: 1999,
+      selling_price: 1599,
+      category_id: null,
+      status: 'on_sale',
+      is_recommended: 0
+    }
+  ];
+
+  const productIds = [];
+  
+  for (const product of defaultProducts) {
+    const result = await database.run(
+      `INSERT INTO products (title, description, original_price, selling_price, category_id, status, is_recommended)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [product.title, product.description, product.original_price, product.selling_price, 
+       product.category_id, product.status, product.is_recommended]
+    );
+    productIds.push(result.lastID);
+  }
+
+  const defaultSkus = [
+    { product_index: 0, specs: '{"颜色":"黑色","尺寸":"256GB"}', price: 8999, stock: 100 },
+    { product_index: 0, specs: '{"颜色":"白色","尺寸":"256GB"}', price: 8999, stock: 80 },
+    { product_index: 0, specs: '{"颜色":"黑色","尺寸":"512GB"}', price: 9999, stock: 50 },
+    { product_index: 1, specs: '{"颜色":"深空灰","尺寸":"14寸"}', price: 13999, stock: 30 },
+    { product_index: 1, specs: '{"颜色":"银色","尺寸":"14寸"}', price: 13999, stock: 25 },
+    { product_index: 2, specs: '{"颜色":"黑色","尺寸":"S"}', price: 1599, stock: 20 },
+    { product_index: 2, specs: '{"颜色":"黑色","尺寸":"M"}', price: 1599, stock: 30 },
+    { product_index: 2, specs: '{"颜色":"黑色","尺寸":"L"}', price: 1599, stock: 25 }
+  ];
+
+  for (const sku of defaultSkus) {
+    const productId = productIds[sku.product_index];
+    await database.run(
+      `INSERT INTO product_skus (product_id, specs, price, stock, status)
+       VALUES (?, ?, ?, ?, ?)`,
+      [productId, sku.specs, sku.price, sku.stock, 'active']
+    );
+  }
+
+  return await database.all(`SELECT * FROM products`);
+};
+
 router.post('/batch', async (req, res) => {
   try {
     const { count = 10, statusTypes = ['all'] } = req.body;
@@ -695,10 +767,14 @@ router.post('/batch', async (req, res) => {
       { pay_status: 'refunded', order_status: 'refunded', label: '已退款' },
     ];
 
-    const products = await database.all(`SELECT * FROM products WHERE status = 'on_sale'`);
+    let products = await database.all(`SELECT * FROM products`);
     
     if (products.length === 0) {
-      return res.status(400).json({ success: false, message: '没有可用于生成订单的商品' });
+      products = await ensureTestProducts();
+    }
+
+    if (products.length === 0) {
+      return res.status(400).json({ success: false, message: '没有可用于生成订单的商品，请先添加商品' });
     }
 
     const createdOrders = [];
@@ -722,7 +798,7 @@ router.post('/batch', async (req, res) => {
         const quantity = Math.floor(Math.random() * 3) + 1;
         
         const skus = await database.all(
-          `SELECT * FROM product_skus WHERE product_id = ? AND status = 'active'`,
+          `SELECT * FROM product_skus WHERE product_id = ?`,
           [product.id]
         );
 
@@ -753,18 +829,21 @@ router.post('/batch', async (req, res) => {
 
       const discountAmount = Math.random() > 0.7 ? Math.floor(totalAmount * 0.1 * 100) / 100 : 0;
       const payAmount = totalAmount - discountAmount;
+      const createdAtDays = Math.floor(Math.random() * 30);
+      const userId = Math.floor(Math.random() * 1000) + 1;
 
       const result = await database.run(
         `INSERT INTO orders (
           order_no, user_id, user_name, user_phone, total_amount, discount_amount, 
           pay_amount, pay_status, order_status, receiver_name, receiver_phone, 
           receiver_address, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '-' || (Math.floor(Math.random() * 30)) || ' days'))`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '-' || ? || ' days'))`,
         [
-          orderNo, Math.floor(Math.random() * 1000) + 1, userName, userPhone, 
+          orderNo, userId, userName, userPhone, 
           totalAmount, discountAmount, payAmount,
           statusCombo.pay_status, statusCombo.order_status,
-          receiverName, receiverPhone, receiverAddress
+          receiverName, receiverPhone, receiverAddress,
+          createdAtDays
         ]
       );
 
@@ -789,18 +868,30 @@ router.post('/batch', async (req, res) => {
         
         const shippedDays = Math.floor(Math.random() * 7) + 1;
         const deliveredDays = statusCombo.order_status === 'completed' ? Math.floor(Math.random() * 3) + 1 : null;
+        const totalDeliveredDays = deliveredDays ? shippedDays + deliveredDays : null;
 
-        await database.run(
-          `INSERT INTO order_logistics (
-            order_id, logistics_company, tracking_number, status, 
-            shipped_at, delivered_at
-          ) VALUES (?, ?, ?, ?, 
-            datetime('now', '-' || ? || ' days'), 
-            ${deliveredDays ? `datetime('now', '-' || (shippedDays + deliveredDays) || ' days')` : 'NULL'})`,
-          [orderId, logisticsCompany, trackingNumber, 
-           statusCombo.order_status === 'completed' ? 'delivered' : 'shipped',
-           shippedDays]
-        );
+        if (deliveredDays) {
+          await database.run(
+            `INSERT INTO order_logistics (
+              order_id, logistics_company, tracking_number, status, 
+              shipped_at, delivered_at
+            ) VALUES (?, ?, ?, ?, 
+              datetime('now', '-' || ? || ' days'), 
+              datetime('now', '-' || ? || ' days'))`,
+            [orderId, logisticsCompany, trackingNumber, 'delivered',
+             shippedDays, totalDeliveredDays]
+          );
+        } else {
+          await database.run(
+            `INSERT INTO order_logistics (
+              order_id, logistics_company, tracking_number, status, 
+              shipped_at
+            ) VALUES (?, ?, ?, ?, 
+              datetime('now', '-' || ? || ' days'))`,
+            [orderId, logisticsCompany, trackingNumber, 'shipped',
+             shippedDays]
+          );
+        }
       }
 
       if (statusCombo.order_status === 'refunded') {
@@ -816,15 +907,17 @@ router.post('/batch', async (req, res) => {
           '物流损坏'
         ];
         const reason = randomElement(reasons);
+        const applyDays = Math.floor(Math.random() * 10) + 5;
+        const auditDays = Math.floor(Math.random() * 5);
 
         await database.run(
           `INSERT INTO refunds (
             order_id, refund_no, refund_type, reason, amount, status,
             apply_time, audit_time
           ) VALUES (?, ?, ?, ?, ?, 'approved',
-            datetime('now', '-' || (Math.floor(Math.random() * 10) + 5) || ' days'),
-            datetime('now', '-' || Math.floor(Math.random() * 5) || ' days'))`,
-          [orderId, refundNo, refundType, reason, payAmount * 0.8]
+            datetime('now', '-' || ? || ' days'),
+            datetime('now', '-' || ? || ' days'))`,
+          [orderId, refundNo, refundType, reason, payAmount * 0.8, applyDays, auditDays]
         );
       }
 
